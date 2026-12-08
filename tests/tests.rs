@@ -8,15 +8,12 @@ extern crate serde_derive;
 extern crate csv;
 extern crate filetime;
 extern crate quickcheck;
-extern crate rand;
 extern crate stats;
 
 use std::fmt;
-use std::mem::transmute;
 use std::ops;
 
-use quickcheck::{Arbitrary, Gen, QuickCheck, StdGen, Testable};
-use rand::{Rng, thread_rng};
+use quickcheck::{Arbitrary, Gen, QuickCheck, Testable};
 
 macro_rules! svec[
     ($($x:expr),*) => (
@@ -44,6 +41,7 @@ mod test_index;
 mod test_join;
 mod test_partition;
 mod test_reverse;
+mod test_sample;
 mod test_search;
 mod test_select;
 mod test_slice;
@@ -53,11 +51,11 @@ mod test_stats;
 mod test_table;
 
 fn qcheck<T: Testable>(p: T) {
-    QuickCheck::new().gen(StdGen::new(thread_rng(), 5)).quickcheck(p);
+    QuickCheck::new().rng(Gen::new(5)).quickcheck(p);
 }
 
 fn qcheck_sized<T: Testable>(p: T, size: usize) {
-    QuickCheck::new().gen(StdGen::new(thread_rng(), size)).quickcheck(p);
+    QuickCheck::new().rng(Gen::new(size)).quickcheck(p);
 }
 
 pub type CsvVecs = Vec<Vec<String>>;
@@ -97,23 +95,24 @@ impl fmt::Debug for CsvRecord {
 }
 
 impl Arbitrary for CsvRecord {
-    fn arbitrary<G: Gen>(g: &mut G) -> CsvRecord {
-        let size = { let s = g.size(); g.gen_range(1, s) };
+    fn arbitrary(g: &mut Gen) -> CsvRecord {
+        let s = g.size().max(1);
+        let size = 1 + (u8::arbitrary(g) as usize) % s;
         CsvRecord((0..size).map(|_| Arbitrary::arbitrary(g)).collect())
     }
 
-    fn shrink(&self) -> Box<Iterator<Item=CsvRecord>+'static> {
+    fn shrink(&self) -> Box<dyn Iterator<Item=CsvRecord>+'static> {
         Box::new(self.clone().unwrap()
-                     .shrink().filter(|r| r.len() > 0).map(CsvRecord))
+                     .shrink().filter(|r| !r.is_empty()).map(CsvRecord))
     }
 }
 
 impl Csv for Vec<CsvRecord> {
     fn to_vecs(self) -> CsvVecs {
-        unsafe { transmute(self) }
+        self.into_iter().map(|r| r.0).collect()
     }
     fn from_vecs(vecs: CsvVecs) -> Vec<CsvRecord> {
-        unsafe { transmute(vecs) }
+        vecs.into_iter().map(CsvRecord).collect()
     }
 }
 
@@ -136,9 +135,10 @@ impl ops::Deref for CsvData {
 }
 
 impl Arbitrary for CsvData {
-    fn arbitrary<G: Gen>(g: &mut G) -> CsvData {
-        let record_len = { let s = g.size(); g.gen_range(1, s) };
-        let num_records: usize = g.gen_range(0, 100);
+    fn arbitrary(g: &mut Gen) -> CsvData {
+        let s = g.size().max(1);
+        let record_len = 1 + (u8::arbitrary(g) as usize) % s;
+        let num_records: usize = (u16::arbitrary(g) as usize) % 100;
         CsvData{
             data: (0..num_records).map(|_| {
                 CsvRecord((0..record_len)
@@ -148,7 +148,7 @@ impl Arbitrary for CsvData {
         }
     }
 
-    fn shrink(&self) -> Box<Iterator<Item=CsvData>+'static> {
+    fn shrink(&self) -> Box<dyn Iterator<Item=CsvData>+'static> {
         let len = if self.is_empty() { 0 } else { self[0].len() };
         let mut rows: Vec<CsvData> =
             self.clone()
@@ -172,10 +172,12 @@ impl Arbitrary for CsvData {
 }
 
 impl Csv for CsvData {
-    fn to_vecs(self) -> CsvVecs { unsafe { transmute(self.data) } }
+    fn to_vecs(self) -> CsvVecs {
+        self.data.into_iter().map(|r| r.0).collect()
+    }
     fn from_vecs(vecs: CsvVecs) -> CsvData {
         CsvData {
-            data: unsafe { transmute(vecs) },
+            data: vecs.into_iter().map(CsvRecord).collect(),
         }
     }
 }
