@@ -1,3 +1,4 @@
+use std::fs;
 use std::process;
 
 use workdir::Workdir;
@@ -88,5 +89,17 @@ fn fmt_same_input_and_output() {
 
     wrk.assert_err(&mut cmd);
     let data = std::fs::read_to_string(wrk.path("in.csv")).unwrap();
+    assert!(data.contains("abcdef"));
+}
+
+#[test]
+fn fmt_hard_link_input_and_output() {
+    let (wrk, _) = setup("fmt_hard_link_input_and_output");
+    fs::hard_link(wrk.path("in.csv"), wrk.path("hard.csv")).unwrap();
+    let mut cmd = wrk.command("fmt");
+    cmd.args(&["-o", "hard.csv", "in.csv"]);
+
+    wrk.assert_err(&mut cmd);
+    let data = fs::read_to_string(wrk.path("in.csv")).unwrap();
     assert!(data.contains("abcdef"));
 }

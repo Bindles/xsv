@@ -266,3 +266,19 @@ fn split_custom_filename() {
     assert!(wrk.path("prefix-2.csv").exists());
     assert!(wrk.path("prefix-4.csv").exists());
 }
+
+#[test]
+fn split_does_not_overwrite_input() {
+    let wrk = Workdir::new("split_does_not_overwrite_input");
+    wrk.create("0.csv", data(true));
+    let before = std::fs::read(wrk.path("0.csv")).unwrap();
+
+    let mut cmd = wrk.command("split");
+    cmd.args(&["--size", "2"])
+       .arg(&wrk.path("."))
+       .arg("0.csv");
+    wrk.assert_err(&mut cmd);
+
+    let after = std::fs::read(wrk.path("0.csv")).unwrap();
+    assert_eq!(before, after);
+}

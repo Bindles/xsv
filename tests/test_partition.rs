@@ -269,3 +269,17 @@ CA,San Francisco
 CO,Denver
 ");
 }
+
+#[test]
+fn partition_does_not_overwrite_input() {
+    let wrk = Workdir::new("partition_does_not_overwrite_input");
+    wrk.create("foo.csv", vec![svec!["key", "value"], svec!["foo", "1"]]);
+    let before = std::fs::read(wrk.path("foo.csv")).unwrap();
+
+    let mut cmd = wrk.command("partition");
+    cmd.arg("key").arg(&wrk.path(".")).arg("foo.csv");
+    wrk.assert_err(&mut cmd);
+
+    let after = std::fs::read(wrk.path("foo.csv")).unwrap();
+    assert_eq!(before, after);
+}

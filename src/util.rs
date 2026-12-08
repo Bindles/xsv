@@ -266,15 +266,5 @@ fn same_file(input: &str, output: &str) -> bool {
     if input == output {
         return true;
     }
-    match (fs::canonicalize(input), fs::canonicalize(output)) {
-        (Ok(input), Ok(output)) => {
-            if cfg!(windows) {
-                input.to_string_lossy().to_lowercase()
-                    == output.to_string_lossy().to_lowercase()
-            } else {
-                input == output
-            }
-        }
-        _ => false,
-    }
+    ::same_file::is_same_file(input, output).unwrap_or(false)
 }

@@ -7,6 +7,7 @@ extern crate filetime;
 extern crate num_cpus;
 extern crate rand;
 extern crate regex;
+extern crate same_file;
 extern crate serde;
 #[macro_use]
 extern crate serde_derive;

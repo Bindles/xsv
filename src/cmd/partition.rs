@@ -112,7 +112,8 @@ impl Args {
                 Entry::Occupied(ref mut occupied) => occupied.get_mut(),
                 Entry::Vacant(vacant) => {
                     // We have a new key, so make a new writer.
-                    let mut wtr = gen.writer(&*self.arg_outdir, key)?;
+                    let mut wtr = gen.writer(
+                        &*self.arg_outdir, key, self.arg_input.as_deref())?;
                     if !rconfig.no_headers {
                         if self.flag_drop {
                             wtr.write_record(headers.iter().enumerate()
@@ -156,11 +157,20 @@ impl WriterGenerator {
     }
 
     /// Create a CSV writer for `key`.  Does not add headers.
-    fn writer<P>(&mut self, path: P, key: &[u8]) -> io::Result<BoxedWriter>
+    fn writer<P>(
+        &mut self,
+        path: P,
+        key: &[u8],
+        input: Option<&str>,
+    ) -> CliResult<BoxedWriter>
         where P: AsRef<Path>
     {
         let unique_value = self.unique_value(key);
+        let filename = self.template.filename(&unique_value);
+        let full_path = path.as_ref().join(filename);
+        util::check_output_path(input, Some(&full_path.display().to_string()))?;
         self.template.writer(path.as_ref(), &unique_value)
+            .map_err(From::from)
     }
 
     /// Generate a unique value for `key`, suitable for use in a
