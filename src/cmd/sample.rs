@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::io;
 
 use byteorder::{ByteOrder, LittleEndian};
@@ -30,7 +31,8 @@ Usage:
     xsv sample --help
 
 sample options:
-    --seed <number>        RNG seed.
+    --seed <number>        RNG seed. The same seed and data produce the
+                           same sample.
 
 Common options:
     -h, --help             Display this message
@@ -65,7 +67,7 @@ pub fn run(argv: &[&str]) -> CliResult<()> {
         Some(mut idx) => {
             if do_random_access(sample_size, idx.count()) {
                 rconfig.write_headers(&mut *idx, &mut wtr)?;
-                sample_random_access(&mut idx, sample_size)?
+                sample_random_access(&mut idx, sample_size, args.flag_seed)?
             } else {
                 let mut rdr = rconfig.reader()?;
                 rconfig.write_headers(&mut rdr, &mut wtr)?;
@@ -87,15 +89,24 @@ pub fn run(argv: &[&str]) -> CliResult<()> {
 fn sample_random_access<R, I>(
     idx: &mut Indexed<R, I>,
     sample_size: u64,
+    seed: Option<usize>,
 ) -> CliResult<Vec<csv::ByteRecord>>
 where R: io::Read + io::Seek, I: io::Read + io::Seek
 {
-    let mut all_indices = (0..idx.count()).collect::<Vec<_>>();
-    let mut rng = ::rand::thread_rng();
-    rng.shuffle(&mut *all_indices);
+    let count = idx.count();
+    let sample_size = sample_size.min(count);
+    let mut rng = new_rng(seed);
+    let mut chosen = HashSet::with_capacity(sample_size as usize);
+    let mut indices = Vec::with_capacity(sample_size as usize);
+    while (indices.len() as u64) < sample_size {
+        let i = rng.gen_range(0, count);
+        if chosen.insert(i) {
+            indices.push(i);
+        }
+    }
 
     let mut sampled = Vec::with_capacity(sample_size as usize);
-    for i in all_indices.into_iter().take(sample_size as usize) {
+    for i in indices {
         idx.seek(i)?;
         sampled.push(idx.byte_records().next().unwrap()?);
     }
@@ -115,17 +126,7 @@ fn sample_reservoir<R: io::Read>(
         reservoir.push(row?);
     }
 
-    // Seeding rng
-    let mut rng: StdRng = match seed {
-        None => {
-            StdRng::from_rng(rand::thread_rng()).unwrap()
-        }
-        Some(seed) => {
-            let mut buf = [0u8; 32];
-            LittleEndian::write_u64(&mut buf, seed as u64);
-            SeedableRng::from_seed(buf)
-        }
-    };
+    let mut rng = new_rng(seed);
 
     // Now do the sampling.
     for (i, row) in records {
@@ -135,6 +136,17 @@ fn sample_reservoir<R: io::Read>(
         }
     }
     Ok(reservoir)
+}
+
+fn new_rng(seed: Option<usize>) -> StdRng {
+    match seed {
+        None => StdRng::from_rng(rand::thread_rng()).unwrap(),
+        Some(seed) => {
+            let mut buf = [0u8; 32];
+            LittleEndian::write_u64(&mut buf, seed as u64);
+            SeedableRng::from_seed(buf)
+        }
+    }
 }
 
 fn do_random_access(sample_size: u64, total: u64) -> bool {

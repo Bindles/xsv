@@ -82,7 +82,7 @@ impl Args {
         self.rconfig().write_headers(&mut *idx, &mut wtr)?;
 
         let (start, end) = self.range()?;
-        if end - start == 0 {
+        if end - start == 0 || start >= idx.count() as usize {
             return Ok(());
         }
         idx.seek(start as u64)?;

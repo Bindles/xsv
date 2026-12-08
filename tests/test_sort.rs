@@ -143,3 +143,26 @@ pub fn iter_cmp<A, L, R>(mut a: L, mut b: R) -> cmp::Ordering
         }
     }
 }
+
+#[test]
+fn sort_numeric_nan() {
+    let wrk = Workdir::new("sort_numeric_nan");
+    wrk.create("in.csv", vec![
+        svec!["N"],
+        svec!["NaN"],
+        svec!["2"],
+        svec!["1"],
+    ]);
+
+    let mut cmd = wrk.command("sort");
+    cmd.arg("-N").arg("in.csv");
+
+    let got: Vec<Vec<String>> = wrk.read_stdout(&mut cmd);
+    let expected = vec![
+        svec!["N"],
+        svec!["1"],
+        svec!["2"],
+        svec!["NaN"],
+    ];
+    assert_eq!(got, expected);
+}

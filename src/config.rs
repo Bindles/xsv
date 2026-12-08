@@ -1,5 +1,3 @@
-#[allow(deprecated, unused_imports)]
-use std::ascii::AsciiExt;
 use std::borrow::ToOwned;
 use std::env;
 use std::fs;
@@ -175,7 +173,7 @@ impl Config {
         first_record: &csv::ByteRecord,
     ) -> Result<Selection, String> {
         match self.select_columns {
-            None => Err("Config has no 'SelectColums'. Did you call \
+            None => Err("Config has no 'SelectColumns'. Did you call \
                          Config::select?".to_owned()),
             Some(ref sel) => sel.selection(first_record, !self.no_headers),
         }
@@ -194,19 +192,19 @@ impl Config {
     }
 
     pub fn writer(&self)
-                 -> io::Result<csv::Writer<Box<io::Write+'static>>> {
+                 -> io::Result<csv::Writer<Box<dyn io::Write+'static>>> {
         Ok(self.from_writer(self.io_writer()?))
     }
 
     pub fn reader(&self)
-                 -> io::Result<csv::Reader<Box<io::Read+'static>>> {
+                 -> io::Result<csv::Reader<Box<dyn io::Read+'static>>> {
         Ok(self.from_reader(self.io_reader()?))
     }
 
     pub fn reader_file(&self) -> io::Result<csv::Reader<fs::File>> {
         match self.path {
-            None => Err(io::Error::new(
-                io::ErrorKind::Other, "Cannot use <stdin> here",
+            None => Err(io::Error::other(
+                "Cannot use <stdin> for this command. Please give a file path.",
             )),
             Some(ref p) => fs::File::open(p).map(|f| self.from_reader(f)),
         }
@@ -216,10 +214,8 @@ impl Config {
            -> io::Result<Option<(csv::Reader<fs::File>, fs::File)>> {
         let (csv_file, idx_file) = match (&self.path, &self.idx_path) {
             (&None, &None) => return Ok(None),
-            (&None, &Some(_)) => return Err(io::Error::new(
-                io::ErrorKind::Other,
+            (&None, &Some(_)) => return Err(io::Error::other(
                 "Cannot use <stdin> with indexes",
-                // Some(format!("index file: {}", p.display()))
             )),
             (&Some(ref p), &None) => {
                 // We generally don't want to report an error here, since we're
@@ -242,8 +238,7 @@ impl Config {
         let data_modified = util::last_modified(&csv_file.metadata()?);
         let idx_modified = util::last_modified(&idx_file.metadata()?);
         if data_modified > idx_modified {
-            return Err(io::Error::new(
-                io::ErrorKind::Other,
+            return Err(io::Error::other(
                 "The CSV file was modified after the index file. \
                  Please re-create the index.",
             ));
@@ -260,7 +255,7 @@ impl Config {
         }
     }
 
-    pub fn io_reader(&self) -> io::Result<Box<io::Read+'static>> {
+    pub fn io_reader(&self) -> io::Result<Box<dyn io::Read+'static>> {
         Ok(match self.path {
                 None => Box::new(io::stdin()),
                 Some(ref p) => {
@@ -269,10 +264,7 @@ impl Config {
                         Err(err) => {
                             let msg = format!(
                                 "failed to open {}: {}", p.display(), err);
-                            return Err(io::Error::new(
-                                io::ErrorKind::NotFound,
-                                msg,
-                            ));
+                            return Err(io::Error::new(err.kind(), msg));
                         }
                     }
                 },
@@ -290,7 +282,7 @@ impl Config {
             .from_reader(rdr)
     }
 
-    pub fn io_writer(&self) -> io::Result<Box<io::Write+'static>> {
+    pub fn io_writer(&self) -> io::Result<Box<dyn io::Write+'static>> {
         Ok(match self.path {
             None => Box::new(io::stdout()),
             Some(ref p) => Box::new(fs::File::create(p)?),

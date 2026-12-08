@@ -11,7 +11,6 @@ docs:
 
 debug:
 	cargo build --verbose
-	rustc -L ./target/deps/ -g -Z lto --opt-level 3 src/main.rs
 
 push:
 	git push home master

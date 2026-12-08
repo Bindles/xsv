@@ -2,7 +2,7 @@ use std::collections::hash_map::{HashMap, Entry};
 use std::fmt;
 use std::fs;
 use std::io;
-use std::iter::repeat;
+use std::iter::repeat_n;
 use std::str;
 
 use byteorder::{WriteBytesExt, BigEndian};
@@ -45,15 +45,16 @@ join options:
                            second CSV data set, including rows with no
                            corresponding row in the first data set. When no
                            corresponding row exists, it is padded out with
-                           empty fields. (This is the reverse of 'outer left'.)
+                           empty fields. (This is the reverse of 'left
+                           outer'.)
     --full                 Do a 'full outer' join. This returns all rows in
                            both data sets with matching records joined. If
                            there is no match, the missing side will be padded
                            out with empty fields. (This is the combination of
-                           'outer left' and 'outer right'.)
+                           'left outer' and 'right outer'.)
     --cross                USE WITH CAUTION.
                            This returns the cartesian product of the CSV
-                           data sets given. The number of rows return is
+                           data sets given. The number of rows returned is
                            equal to N * M, where N and M correspond to the
                            number of rows in the given data sets, respectively.
     --nulls                When set, joins will work on empty fields.
@@ -213,7 +214,7 @@ impl<R: io::Read + io::Seek, W: io::Write> IoState<R, W> {
 
         // Keep track of which rows we've written from rdr2.
         let mut rdr2_written: Vec<_> =
-            repeat(false).take(validx.num_rows).collect();
+            repeat_n(false, validx.num_rows).collect();
         for row1 in self.rdr1.byte_records() {
             let row1 = row1?;
             let key = get_row_key(&self.sel1, &row1, self.casei);
@@ -270,15 +271,15 @@ impl<R: io::Read + io::Seek, W: io::Write> IoState<R, W> {
         let len1 = self.rdr1.byte_headers()?.len();
         let len2 = self.rdr2.byte_headers()?.len();
         Ok((
-            repeat(b"").take(len1).collect(),
-            repeat(b"").take(len2).collect(),
+            repeat_n(b"", len1).collect(),
+            repeat_n(b"", len2).collect(),
         ))
     }
 }
 
 impl Args {
     fn new_io_state(&self)
-        -> CliResult<IoState<fs::File, Box<io::Write+'static>>> {
+        -> CliResult<IoState<fs::File, Box<dyn io::Write+'static>>> {
         let rconf1 = Config::new(&Some(self.arg_input1.clone()))
             .delimiter(self.flag_delimiter)
             .no_headers(self.flag_no_headers)
@@ -313,7 +314,7 @@ impl Args {
         let headers2 = rdr2.byte_headers()?;
         let select1 = rconf1.selection(&*headers1)?;
         let select2 = rconf2.selection(&*headers2)?;
-        if select1.len() != select2.len() {
+        if !self.flag_cross && select1.len() != select2.len() {
             return fail!(format!(
                 "Column selections must have the same number of columns, \
                  but found column selections with {} and {} columns.",

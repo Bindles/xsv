@@ -60,8 +60,19 @@ fn headers_intersect() {
 
     let got: String = wrk.stdout(&mut cmd);
     let expected = "\
-h1
-h2
-h3";
+h2";
     assert_eq!(got, expected.to_string());
+}
+
+#[test]
+fn headers_intersect_disjoint() {
+    let wrk = Workdir::new("headers_intersect_disjoint");
+    wrk.create("in1.csv", vec![svec!["h1", "h2"], svec!["a", "b"]]);
+    wrk.create("in2.csv", vec![svec!["h3", "h4"], svec!["c", "d"]]);
+
+    let mut cmd = wrk.command("headers");
+    cmd.args(&["in1.csv", "in2.csv"]).arg("--intersect");
+
+    let got: String = wrk.stdout(&mut cmd);
+    assert_eq!(got, "");
 }

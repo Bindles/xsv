@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::io;
 
 use tabwriter::TabWriter;
@@ -46,18 +47,28 @@ pub fn run(argv: &[&str]) -> CliResult<()> {
 
     let num_inputs = configs.len();
     let mut headers: Vec<Vec<u8>> = vec![];
-    for conf in configs.into_iter() {
+    let mut intersect: Option<HashSet<Vec<u8>>> = None;
+    for (i, conf) in configs.into_iter().enumerate() {
         let mut rdr = conf.reader()?;
-        for header in rdr.byte_headers()?.iter() {
-            if !args.flag_intersect
-                || !headers.iter().any(|h| &**h == header)
-            {
-                headers.push(header.to_vec());
+        let file_headers: Vec<Vec<u8>> =
+            rdr.byte_headers()?.iter().map(|h| h.to_vec()).collect();
+        if i == 0 {
+            headers = file_headers;
+            if args.flag_intersect {
+                intersect = Some(headers.iter().cloned().collect());
             }
+        } else if let Some(ref mut keep) = intersect {
+            keep.retain(|h| file_headers.iter().any(|fh| fh == h));
+        } else {
+            headers.extend(file_headers);
         }
     }
+    if let Some(keep) = intersect {
+        let mut seen = HashSet::new();
+        headers.retain(|h| keep.contains(h) && seen.insert(h.clone()));
+    }
 
-    let mut wtr: Box<io::Write> =
+    let mut wtr: Box<dyn io::Write> =
         if args.flag_just_names {
             Box::new(io::stdout())
         } else {

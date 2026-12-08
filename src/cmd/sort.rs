@@ -142,7 +142,14 @@ fn compare_num(n1: Number, n2: Number) -> cmp::Ordering{
 }
 
 fn compare_float(f1: f64, f2: f64) -> cmp::Ordering {
-    f1.partial_cmp(&f2).unwrap_or(cmp::Ordering::Equal)
+    f1.partial_cmp(&f2).unwrap_or_else(|| {
+        match (f1.is_nan(), f2.is_nan()) {
+            (true, true) => cmp::Ordering::Equal,
+            (true, false) => cmp::Ordering::Greater,
+            (false, true) => cmp::Ordering::Less,
+            (false, false) => cmp::Ordering::Equal,
+        }
+    })
 }
 
 

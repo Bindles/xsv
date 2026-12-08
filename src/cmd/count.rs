@@ -15,8 +15,8 @@ Usage:
 
 Common options:
     -h, --help             Display this message
-    -n, --no-headers       When set, the first row will not be included in
-                           the count.
+    -n, --no-headers       When set, the first row will be counted like any
+                           other row.
     -d, --delimiter <arg>  The field delimiter for reading CSV data.
                            Must be a single character. (default: ,)
 ";

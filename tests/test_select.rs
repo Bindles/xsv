@@ -114,3 +114,42 @@ select_test_err!(select_err_idx_not_int_2, "h1[a]");
 select_test_err!(select_err_unclosed_quote, r#""h1"#);
 select_test_err!(select_err_unclosed_bracket, r#""h1"[1"#);
 select_test_err!(select_err_expected_end_of_field, "a-b-");
+
+#[test]
+fn select_empty_csv_error() {
+    let wrk = Workdir::new("select_empty_csv_error");
+    wrk.create("in.csv", Vec::<Vec<String>>::new());
+
+    let mut cmd = wrk.command("select");
+    cmd.arg("1").arg("in.csv");
+    let output = cmd.output().unwrap();
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("has no columns"), "stderr: {}", stderr);
+}
+
+#[test]
+fn select_last_column_empty_csv_error() {
+    let wrk = Workdir::new("select_last_column_empty_csv_error");
+    wrk.create("in.csv", Vec::<Vec<String>>::new());
+
+    let mut cmd = wrk.command("select");
+    cmd.arg("-").arg("in.csv");
+    let output = cmd.output().unwrap();
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("has no columns"), "stderr: {}", stderr);
+}
+
+#[test]
+fn select_quoted_double_quote() {
+    let wrk = Workdir::new("select_quoted_double_quote");
+    wrk.create("in.csv", vec![svec!["a\"b", "c"], svec!["x", "y"]]);
+
+    let mut cmd = wrk.command("select");
+    cmd.arg("\"a\"\"b\"").arg("in.csv");
+
+    let got: Vec<Vec<String>> = wrk.read_stdout(&mut cmd);
+    let expected = vec![svec!["a\"b"], svec!["x"]];
+    assert_eq!(got, expected);
+}

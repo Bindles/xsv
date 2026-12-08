@@ -19,10 +19,6 @@ This README contains information on how to
 [install `xsv`](https://github.com/BurntSushi/xsv#installation), in addition to
 a quick tour of several commands.
 
-[![Linux build status](https://api.travis-ci.org/BurntSushi/xsv.svg)](https://travis-ci.org/BurntSushi/xsv)
-[![Windows build status](https://ci.appveyor.com/api/projects/status/github/BurntSushi/xsv?svg=true)](https://ci.appveyor.com/project/BurntSushi/xsv)
-[![](https://meritbadge.herokuapp.com/xsv)](https://crates.io/crates/xsv)
-
 Dual-licensed under MIT or the [UNLICENSE](https://unlicense.org).
 
 
@@ -42,13 +38,13 @@ Dual-licensed under MIT or the [UNLICENSE](https://unlicense.org).
   headers between many CSV files.
 * **index** - Create an index for a CSV file. This is very quick and provides
   constant time indexing into the CSV file.
-* **input** - Read CSV data with exotic quoting/escaping rules.
+* **input** - Read CSV data with special quoting/escaping rules.
 * **join** - Inner, outer and cross joins. Uses a simple hash index to make it
   fast.
 * **partition** - Partition CSV data based on a column value.
+* **reverse** - Reverse order of rows in CSV data.
 * **sample** - Randomly draw rows from CSV data using reservoir sampling (i.e.,
   use memory proportional to the size of the sample).
-* **reverse** - Reverse order of rows in CSV data.
 * **search** - Run a regex over CSV data. Applies the regex to each field
   individually and shows only matching rows.
 * **select** - Select or re-order columns from CSV data.
@@ -148,8 +144,8 @@ population. So let's take a look at 10 random rows:
 
 ```bash
 $ xsv select Country,AccentCity,Population worldcitiespop.csv \
-  | xsv sample 10 \
-  | xsv table
+  | xsv sample 10 > sample.csv
+$ xsv table sample.csv
 Country  AccentCity       Population
 cn       Guankoushang
 za       Klipdrift
@@ -309,7 +305,7 @@ right and full outer join support too.
 
 ### Installation
 
-Binaries for Windows, Linux and macOS are available [from Github](https://github.com/BurntSushi/xsv/releases/latest).
+Binaries for Windows, Linux and macOS are available [from GitHub](https://github.com/BurntSushi/xsv/releases/latest).
 
 If you're a **macOS Homebrew** user, then you can install xsv
 from homebrew-core:
@@ -328,7 +324,7 @@ $ sudo port install xsv
 If you're a **Nix/NixOS** user, you can install xsv from nixpkgs:
 
 ```
-$ nix-env -i xsv
+$ nix profile install nixpkgs#xsv
 ```
 
 Alternatively, you can compile from source by
@@ -343,7 +339,7 @@ cargo install xsv
 Compiling from this repository also works similarly:
 
 ```bash
-git clone git://github.com/BurntSushi/xsv
+git clone https://github.com/BurntSushi/xsv
 cd xsv
 cargo build --release
 ```

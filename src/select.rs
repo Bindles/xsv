@@ -1,7 +1,7 @@
 use std::cmp::Ordering;
 use std::collections::HashSet;
 use std::fmt;
-use std::iter::{self, repeat};
+use std::iter::{self, repeat_n};
 use std::ops;
 use std::slice;
 use std::str::FromStr;
@@ -175,7 +175,7 @@ impl SelectorParser {
                     self.bump();
                     if self.cur() == Some('"') {
                         self.bump();
-                        name.push('"'); name.push('"');
+                        name.push('"');
                         continue;
                     }
                     break
@@ -276,15 +276,19 @@ impl OneSelector {
     ) -> Result<usize, String> {
         match *self {
             OneSelector::Start => Ok(0),
-            OneSelector::End => Ok(
-                if first_record.len() == 0 {
-                    0
+            OneSelector::End => {
+                if first_record.is_empty() {
+                    Err("Cannot select the last column: the CSV data has no \
+                         columns.".to_owned())
                 } else {
-                    first_record.len() - 1
+                    Ok(first_record.len() - 1)
                 }
-            ),
+            }
             OneSelector::Index(i) => {
-                if i < 1 || i > first_record.len() {
+                if first_record.is_empty() {
+                    Err(format!("Selector index {} is out of bounds. \
+                                 The CSV data has no columns.", i))
+                } else if i < 1 || i > first_record.len() {
                     Err(format!("Selector index {} is out of \
                                  bounds. Index must be >= 1 \
                                  and <= {}.", i, first_record.len()))
@@ -375,7 +379,7 @@ impl Selection {
         normal.sort();
         normal.dedup();
         let mut set: Vec<_> =
-            repeat(false).take(normal[normal.len()-1] + 1).collect();
+            repeat_n(false, normal[normal.len()-1] + 1).collect();
         for i in normal.into_iter() {
             set[i] = true;
         }

@@ -149,3 +149,17 @@ fn search_invert_match_no_headers() {
     ];
     assert_eq!(got, expected);
 }
+
+#[test]
+fn search_invalid_regex_message() {
+    let wrk = Workdir::new("search_invalid_regex_message");
+    wrk.create("data.csv", data(false));
+
+    let mut cmd = wrk.command("search");
+    cmd.arg("(").arg("data.csv");
+    let output = cmd.output().unwrap();
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("regex parse error"), "stderr: {}", stderr);
+    assert!(!stderr.contains("Syntax("), "stderr: {}", stderr);
+}

@@ -24,7 +24,7 @@ flatten options:
                            specified. If the field is UTF-8 encoded, then
                            <arg> refers to the number of code points.
                            Otherwise, it refers to the number of bytes.
-    -s, --separator <arg>  A string of characters to write after each record.
+    -s, --separator <arg>  A string of characters to write between records.
                            When non-empty, a new line is automatically
                            appended to the separator.
                            [default: #]

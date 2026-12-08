@@ -184,3 +184,22 @@ fn join_cross_no_headers() {
     ];
     assert_eq!(got, expected);
 }
+
+#[test]
+fn join_cross_different_columns() {
+    let wrk = Workdir::new("join_cross_different_columns");
+    wrk.create("letters.csv",
+               vec![svec!["h1", "h2"], svec!["a", "b"]]);
+    wrk.create("numbers.csv",
+               vec![svec!["h3", "h4", "h5"], svec!["1", "2", "3"]]);
+
+    let mut cmd = wrk.command("join");
+    cmd.arg("--cross")
+       .args(&["", "letters.csv", "1", "numbers.csv"]);
+    let got: Vec<Vec<String>> = wrk.read_stdout(&mut cmd);
+    let expected = vec![
+        svec!["h1", "h2", "h3", "h4", "h5"],
+        svec!["a", "b", "1", "2", "3"],
+    ];
+    assert_eq!(got, expected);
+}

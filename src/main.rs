@@ -50,13 +50,13 @@ macro_rules! command_list {
     fmt         Format CSV output (change field delimiter)
     frequency   Show frequency tables
     headers     Show header names
-    help        Show this usage message.
+    help        Show this usage message
     index       Create CSV index for faster access
     input       Read CSV data with special quoting rules
     join        Join CSV files
     partition   Partition CSV data based on a column value
-    sample      Randomly sample CSV data
     reverse     Reverse rows of CSV data
+    sample      Randomly sample CSV data
     search      Search CSV data with regexes
     select      Select columns from CSV
     slice       Slice records from CSV
@@ -259,6 +259,6 @@ impl<'a> From<&'a str> for CliError {
 
 impl From<regex::Error> for CliError {
     fn from(err: regex::Error) -> CliError {
-        CliError::Other(format!("{:?}", err))
+        CliError::Other(err.to_string())
     }
 }

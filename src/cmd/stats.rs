@@ -3,7 +3,7 @@ use std::default::Default;
 use std::fmt;
 use std::fs;
 use std::io;
-use std::iter::{FromIterator, repeat};
+use std::iter::{FromIterator, repeat_n};
 use std::str::{self, FromStr};
 
 use channel;
@@ -22,11 +22,11 @@ use self::FieldType::{TUnknown, TNull, TUnicode, TFloat, TInteger};
 static USAGE: &'static str = "
 Computes basic statistics on CSV data.
 
-Basic statistics includes mean, median, mode, standard deviation, sum, max and
-min values. Note that some statistics are expensive to compute, so they must
+Basic statistics include sum, min, max, min length, max length, mean and
+standard deviation. Some statistics are expensive to compute, so they must
 be enabled explicitly. By default, the following statistics are reported for
-*every* column in the CSV data: mean, max, min and standard deviation. The
-default set of statistics corresponds to statistics that can be computed
+*every* column in the CSV data: sum, min, max, min_length, max_length, mean
+and standard deviation. The default set of statistics can be computed
 efficiently on a stream of data (i.e., constant memory).
 
 Computing statistics on a large file can be made much faster if you create
@@ -154,9 +154,8 @@ impl Args {
     }
 
     fn stats_to_records(&self, stats: Vec<Stats>) -> Vec<csv::StringRecord> {
-        let mut records: Vec<_> = repeat(csv::StringRecord::new())
-            .take(stats.len())
-            .collect();
+        let mut records: Vec<_> =
+            repeat_n(csv::StringRecord::new(), stats.len()).collect();
         let pool = ThreadPool::new(self.njobs());
         let mut results = vec![];
         for mut stat in stats.into_iter() {
@@ -203,7 +202,7 @@ impl Args {
     }
 
     fn new_stats(&self, record_len: usize) -> Vec<Stats> {
-        repeat(Stats::new(WhichStats {
+        repeat_n(Stats::new(WhichStats {
             include_nulls: self.flag_nulls,
             sum: true,
             range: true,
@@ -211,7 +210,7 @@ impl Args {
             cardinality: self.flag_cardinality || self.flag_everything,
             median: self.flag_median || self.flag_everything,
             mode: self.flag_mode || self.flag_everything,
-        })).take(record_len).collect()
+        }), record_len).collect()
     }
 
     fn stat_headers(&self) -> csv::StringRecord {
@@ -280,26 +279,26 @@ impl Stats {
         self.typ.merge(sample_type);
 
         let t = self.typ;
-        self.sum.as_mut().map(|v| v.add(t, sample));
-        self.minmax.as_mut().map(|v| v.add(t, sample));
-        self.mode.as_mut().map(|v| v.add(sample.to_vec()));
+        if let Some(v) = self.sum.as_mut() { v.add(t, sample); }
+        if let Some(v) = self.minmax.as_mut() { v.add(t, sample); }
+        if let Some(v) = self.mode.as_mut() { v.add(sample.to_vec()); }
         match self.typ {
             TUnknown => {}
             TNull => {
                 if self.which.include_nulls {
-                    self.online.as_mut().map(|v| { v.add_null(); });
+                    if let Some(v) = self.online.as_mut() { v.add_null(); }
                 }
             }
             TUnicode => {}
             TFloat | TInteger => {
                 if sample_type.is_null() {
                     if self.which.include_nulls {
-                        self.online.as_mut().map(|v| { v.add_null(); });
+                        if let Some(v) = self.online.as_mut() { v.add_null(); }
                     }
                 } else {
                     let n = from_bytes::<f64>(sample).unwrap();
-                    self.median.as_mut().map(|v| { v.add(n); });
-                    self.online.as_mut().map(|v| { v.add(n); });
+                    if let Some(v) = self.median.as_mut() { v.add(n); }
+                    if let Some(v) = self.online.as_mut() { v.add(n); }
                 }
             }
         }
@@ -381,9 +380,10 @@ impl Commute for Stats {
     }
 }
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, PartialEq, Default)]
 enum FieldType {
     TUnknown,
+    #[default]
     TNull,
     TUnicode,
     TFloat,
@@ -423,20 +423,13 @@ impl Commute for FieldType {
             (TNull, any) | (any, TNull) => any,
             // There's no way to get around an unknown.
             (TUnknown, _) | (_, TUnknown) => TUnknown,
-            // Integers can degrate to floats.
+            // Integers can degrade to floats.
             (TFloat, TInteger) | (TInteger, TFloat) => TFloat,
             // Numbers can degrade to Unicode strings.
             (TUnicode, TFloat) | (TFloat, TUnicode) => TUnicode,
             (TUnicode, TInteger) | (TInteger, TUnicode) => TUnicode,
         };
     }
-}
-
-impl Default for FieldType {
-    // The default is the most specific type.
-    // Type inference proceeds by assuming the most specific type and then
-    // relaxing the type as counter-examples are found.
-    fn default() -> FieldType { TNull }
 }
 
 impl fmt::Display for FieldType {
@@ -510,7 +503,7 @@ impl Commute for TypedSum {
 
 /// TypedMinMax keeps track of minimum/maximum values for each possible type
 /// where min/max makes sense.
-#[derive(Clone)]
+#[derive(Clone, Default)]
 struct TypedMinMax {
     strings: MinMax<Vec<u8>>,
     str_len: MinMax<usize>,
@@ -582,17 +575,6 @@ impl TypedMinMax {
                     _ => None
                 }
             }
-        }
-    }
-}
-
-impl Default for TypedMinMax {
-    fn default() -> TypedMinMax {
-        TypedMinMax {
-            strings: Default::default(),
-            str_len: Default::default(),
-            integers: Default::default(),
-            floats: Default::default(),
         }
     }
 }

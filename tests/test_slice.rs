@@ -142,3 +142,19 @@ fn slice_index_withindex() {
 fn slice_index_no_headers_withindex() {
     test_index("slice_index_no_headers_withindex", 1, "b", false, true);
 }
+
+slice_tests!(slice_start_beyond_end, Some(10), None, &[]);
+
+#[test]
+fn slice_len_overflow_errors() {
+    let wrk = Workdir::new("slice_len_overflow_errors");
+    wrk.create("in.csv", vec![svec!["a"]]);
+
+    let mut cmd = wrk.command("slice");
+    cmd.arg("--start").arg(&usize::MAX.to_string());
+    cmd.arg("--len").arg("2").arg("in.csv");
+    let output = cmd.output().unwrap();
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("overflows"), "stderr: {}", stderr);
+}

@@ -60,3 +60,15 @@ fn prop_count_indexed_headers() {
     }
     qcheck(p as fn(CsvData) -> bool);
 }
+
+#[test]
+fn count_missing_file_message() {
+    let wrk = Workdir::new("count_missing_file_message");
+
+    let mut cmd = wrk.command("count");
+    cmd.arg("missing.csv");
+    let output = cmd.output().unwrap();
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("missing.csv"), "stderr: {}", stderr);
+}
