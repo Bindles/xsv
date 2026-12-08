@@ -1342,9 +1342,9 @@ Check compiler warnings:
 cargo build
 ```
 
-The build completes without warnings. Clippy reports style-only lints; no
-deprecation, future-incompatibility or non-local-impl warnings remain from the
-changed code.
+The normal build and the test build complete without warnings. Clippy reports
+style-only lints; no deprecation, future-incompatibility or non-local-impl
+warnings remain from the changed code.
 
 ## Development journal
 

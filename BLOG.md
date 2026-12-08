@@ -240,6 +240,8 @@ used unsafe `transmute` conversions.
   cannot ask for an enormous record.
 - Updated `serde` and `serde_derive`; the old derive chain used `syn 0.14`,
   which is future-incompatible and produced non-local impl warnings.
+- Named the anonymous parameter in the test `Csv` trait, which removes the last
+  compiler warning from the test build.
 
 This made the suite runnable on Windows. The suite reached 426 tests after the
 harness fixes, then 444, then 449 with the later regression tests.
