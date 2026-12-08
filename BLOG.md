@@ -338,6 +338,7 @@ author: Bindles <bindles2@gmail.com>
 | `c0145b9` | Prevent overwriting inputs through hard links and generated names |
 | `0b9cb80` | Document every command and record the polish work |
 | `0bc4f4b` | Remove the last test-build warning |
+| `68905ed` | Correct output-format docs and make hard-link test repeatable |
 
 ## Remaining work
 
