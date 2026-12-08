@@ -6,6 +6,7 @@ use csv;
 use stats::{Frequencies, merge_all};
 use threadpool::ThreadPool;
 
+use CliError;
 use CliResult;
 use config::{Config, Delimiter};
 use index::Indexed;
@@ -149,18 +150,33 @@ impl Args {
         let nchunks = util::num_of_chunks(idx.count() as usize, chunk_size);
 
         let pool = ThreadPool::new(self.njobs());
-        let (send, recv) = channel::bounded(0);
+        let (send, recv) = channel::bounded::<Result<FTables, String>>(0);
         for i in 0..nchunks {
             let (send, args, sel) = (send.clone(), self.clone(), sel.clone());
             pool.execute(move || {
-                let mut idx = args.rconfig().indexed().unwrap().unwrap();
-                idx.seek((i * chunk_size) as u64).unwrap();
-                let it = idx.byte_records().take(chunk_size);
-                send.send(args.ftables(&sel, it).unwrap());
+                let result = (|| -> CliResult<FTables> {
+                    let mut idx = args.rconfig().indexed()?.ok_or_else(|| {
+                        CliError::Other("index disappeared".to_owned())
+                    })?;
+                    idx.seek((i * chunk_size) as u64)?;
+                    let it = idx.byte_records().take(chunk_size);
+                    args.ftables(&sel, it)
+                })();
+                let _ = send.send(result.map_err(|e| e.to_string()));
             });
         }
         drop(send);
-        Ok((headers, merge_all(recv).unwrap()))
+        let mut tables = Vec::new();
+        for result in recv {
+            match result {
+                Ok(table) => tables.push(table),
+                Err(err) => return Err(CliError::Other(err)),
+            }
+        }
+        let merged = merge_all(tables.into_iter()).ok_or_else(|| {
+            CliError::Other("failed to merge frequency tables".to_owned())
+        })?;
+        Ok((headers, merged))
     }
 
     fn ftables<I>(&self, sel: &Selection, it: I) -> CliResult<FTables>

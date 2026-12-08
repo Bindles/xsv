@@ -11,6 +11,7 @@ use csv;
 use stats::{Commute, OnlineStats, MinMax, Unsorted, merge_all};
 use threadpool::ThreadPool;
 
+use CliError;
 use CliResult;
 use config::{Config, Delimiter};
 use index::Indexed;
@@ -139,18 +140,33 @@ impl Args {
         let nchunks = util::num_of_chunks(idx.count() as usize, chunk_size);
 
         let pool = ThreadPool::new(self.njobs());
-        let (send, recv) = channel::bounded(0);
+        let (send, recv) = channel::bounded::<Result<Vec<Stats>, String>>(0);
         for i in 0..nchunks {
             let (send, args, sel) = (send.clone(), self.clone(), sel.clone());
             pool.execute(move || {
-                let mut idx = args.rconfig().indexed().unwrap().unwrap();
-                idx.seek((i * chunk_size) as u64).unwrap();
-                let it = idx.byte_records().take(chunk_size);
-                send.send(args.compute(&sel, it).unwrap());
+                let result = (|| -> CliResult<Vec<Stats>> {
+                    let mut idx = args.rconfig().indexed()?.ok_or_else(|| {
+                        CliError::Other("index disappeared".to_owned())
+                    })?;
+                    idx.seek((i * chunk_size) as u64)?;
+                    let it = idx.byte_records().take(chunk_size);
+                    args.compute(&sel, it)
+                })();
+                let _ = send.send(result.map_err(|e| e.to_string()));
             });
         }
         drop(send);
-        Ok((headers, merge_all(recv).unwrap_or_else(Vec::new)))
+        let mut chunks = Vec::new();
+        for result in recv {
+            match result {
+                Ok(chunk) => chunks.push(chunk),
+                Err(err) => return Err(CliError::Other(err)),
+            }
+        }
+        let stats = merge_all(chunks.into_iter()).ok_or_else(|| {
+            CliError::Other("failed to merge statistics".to_owned())
+        })?;
+        Ok((headers, stats))
     }
 
     fn stats_to_records(&self, stats: Vec<Stats>) -> Vec<csv::StringRecord> {

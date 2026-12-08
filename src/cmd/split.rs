@@ -6,6 +6,7 @@ use channel;
 use csv;
 use threadpool::ThreadPool;
 
+use CliError;
 use CliResult;
 use config::{Config, Delimiter};
 use index::Indexed;
@@ -98,30 +99,43 @@ impl Args {
         let nchunks = util::num_of_chunks(
             idx.count() as usize, self.flag_size);
         let pool = ThreadPool::new(self.njobs());
-        let (tx, rx) = channel::bounded::<()>(0);
+        let (tx, rx) = channel::bounded::<Result<(), String>>(0);
         for i in 0..nchunks {
             let args = self.clone();
             let tx = tx.clone();
             pool.execute(move || {
-                let conf = args.rconfig();
-                let mut idx = conf.indexed().unwrap().unwrap();
-                let headers = idx.byte_headers().unwrap().clone();
-                let mut wtr = args
-                    .new_writer(&headers, i * args.flag_size)
-                    .unwrap();
+                let result = (|| -> CliResult<()> {
+                    let conf = args.rconfig();
+                    let mut idx = conf.indexed()?.ok_or_else(|| {
+                        CliError::Other("index disappeared".to_owned())
+                    })?;
+                    let headers = idx.byte_headers()?.clone();
+                    let mut wtr =
+                        args.new_writer(&headers, i * args.flag_size)?;
 
-                idx.seek((i * args.flag_size) as u64).unwrap();
-                for row in idx.byte_records().take(args.flag_size) {
-                    let row = row.unwrap();
-                    wtr.write_byte_record(&row).unwrap();
-                }
-                wtr.flush().unwrap();
-                drop(tx);
+                    idx.seek((i * args.flag_size) as u64)?;
+                    for row in idx.byte_records().take(args.flag_size) {
+                        wtr.write_byte_record(&row?)?;
+                    }
+                    wtr.flush()?;
+                    Ok(())
+                })();
+                let _ = tx.send(result.map_err(|e| e.to_string()));
             });
         }
         drop(tx);
-        rx.recv();
-        Ok(())
+        let mut first_err = None;
+        for result in rx {
+            if let Err(err) = result {
+                if first_err.is_none() {
+                    first_err = Some(err);
+                }
+            }
+        }
+        match first_err {
+            Some(err) => Err(CliError::Other(err)),
+            None => Ok(()),
+        }
     }
 
     fn new_writer(

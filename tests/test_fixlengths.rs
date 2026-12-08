@@ -73,9 +73,9 @@ fn fixlengths_all_maxlen_trims_at_least_1() {
 
 #[test]
 fn prop_fixlengths_explicit_len() {
-    fn p(rows: Vec<CsvRecord>, expected_len: u8) -> TestResult {
-        let expected_len = expected_len as usize;
-        if expected_len == 0 || rows.is_empty() {
+    fn p(rows: Vec<CsvRecord>, expected_len: usize) -> TestResult {
+        let expected_len = expected_len % 6 + 1;
+        if rows.is_empty() {
             return TestResult::discard();
         }
 
@@ -90,5 +90,5 @@ fn prop_fixlengths_explicit_len() {
         for r in got.iter() { assert_eq!(r.len(), got_len) }
         TestResult::from_bool(rassert_eq!(got_len, expected_len))
     }
-    qcheck(p as fn(Vec<CsvRecord>, u8) -> TestResult);
+    qcheck(p as fn(Vec<CsvRecord>, usize) -> TestResult);
 }

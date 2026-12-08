@@ -324,7 +324,7 @@ $ sudo port install xsv
 If you're a **Nix/NixOS** user, you can install xsv from nixpkgs:
 
 ```
-$ nix profile install nixpkgs#xsv
+$ nix-env -iA nixpkgs.xsv
 ```
 
 Alternatively, you can compile from source by
