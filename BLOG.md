@@ -355,6 +355,7 @@ author: Bindles <bindles2@gmail.com>
 | `68905ed` | Correct output-format docs and make hard-link test repeatable |
 | `fb83149` | Record documentation corrections in the journal |
 | `142a7f5` | Add README/help consistency test and correct stats note |
+| `fac8607` | Correct empty-value mode documentation and add stats test |
 
 Full history: https://github.com/Bindles/xsv/commits/bindles/xsv-polish
 
