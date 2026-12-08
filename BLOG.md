@@ -36,6 +36,12 @@ written from memory.
 This journal was added as the long-form record of the work. It records the
 defect, the change, the regression test and the final checks for each pass.
 
+The first documentation review found three output-format descriptions that
+said "tab" where the commands use space-aligned display output. Those claims
+were corrected for `flatten`, `headers` and `table`. The review also found that
+the command overview omitted `help`; a full `help` section was added. A commit
+ledger was added so each entry can be traced to the branch history.
+
 No command behavior changed in the documentation pass.
 
 ## 2026-12-08 — Output safety pass
@@ -89,7 +95,8 @@ Added regression tests:
 - `fmt_same_input_and_output`: equal paths fail and the input survives.
 - `fmt_output_file`: normal `-o` output still works.
 - `fmt_hard_link_input_and_output`: a hard link to the input is rejected and
-  the input survives.
+  the input survives. The test removes any link left by an earlier run first,
+  so it can run repeatedly.
 - `split_does_not_overwrite_input`: splitting an input named `0.csv` fails and
   the input is unchanged.
 - `partition_does_not_overwrite_input`: a partition key that produces the input
@@ -318,6 +325,19 @@ The public branch was checked at the remote:
 branch: bindles/xsv-polish
 author: Bindles <bindles2@gmail.com>
 ```
+
+## Commit ledger
+
+| Commit | Subject |
+| --- | --- |
+| `dffb2c0` | Update the test harness and dependencies |
+| `e0dcb08` | Fix command edge cases and polish help text |
+| `0607fd9` | Propagate errors from parallel workers |
+| `aa285ac` | Declare the crate edition and minimum Rust version |
+| `6353602` | Refuse output paths that overwrite the input |
+| `c0145b9` | Prevent overwriting inputs through hard links and generated names |
+| `0b9cb80` | Document every command and record the polish work |
+| `0bc4f4b` | Remove the last test-build warning |
 
 ## Remaining work
 

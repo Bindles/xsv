@@ -40,6 +40,7 @@ Dual-licensed under MIT or the [UNLICENSE](https://unlicense.org).
   - [`fmt`](#xsv-fmt)
   - [`frequency`](#xsv-frequency)
   - [`headers`](#xsv-headers)
+  - [`help`](#xsv-help)
   - [`index`](#xsv-index)
   - [`input`](#xsv-input)
   - [`join`](#xsv-join)
@@ -467,6 +468,7 @@ than panics.
 | `fmt` | Change output delimiter, quoting or line endings | Streams; no index |
 | `frequency` | Frequency table for each column | Memory proportional to cardinality |
 | `headers` | Show header names or their intersection | Reads headers only |
+| `help` | Show the main help and command list | None |
 | `index` | Create a record index | Reads the whole input once |
 | `input` | Read CSV with custom quoting rules | Streams; no index |
 | `join` | Inner, outer or cross join | Hash index of the second input |
@@ -598,9 +600,10 @@ Options:
 | `-d, --delimiter <arg>` | Input field delimiter. Default: comma. |
 | `-h, --help` | Show help. |
 
-Each record is printed as one field per line, with a tab between the label and
-the value. The output is aligned with elastic tabstops. `flatten` writes to
-standard output only and has no `-o` option.
+Each record is printed as one field per line. Labels and values are aligned
+with elastic tabstops, so the value column lines up. The separating whitespace
+is for display; `flatten` does not produce a tab-separated data format. It
+writes to standard output only and has no `-o` option.
 
 Typical use is to view one record at a time:
 
@@ -709,9 +712,11 @@ Options:
 | `-d, --delimiter <arg>` | Input field delimiter. Default: comma. |
 | `-h, --help` | Show help. |
 
-With one input, the default output has a 1-based index and a tab before each
-name. With more than one input, names only are printed automatically. Without
-`--intersect`, multiple inputs are concatenated; duplicates are preserved.
+With one input, the default output has a 1-based index in an aligned first
+column, followed by the name. The spacing is display alignment, not a
+tab-separated data format. With more than one input, names only are printed
+automatically. Without `--intersect`, multiple inputs are concatenated;
+duplicates are preserved.
 With `--intersect`, only names present in every input are printed, once each.
 
 `headers` reads only the first row of each input. It writes to standard output
@@ -724,6 +729,20 @@ xsv headers data.csv
 xsv headers --just-names data.csv
 xsv headers --intersect one.csv two.csv
 ```
+
+### `xsv help`
+
+Print the main help and the command list.
+
+```text
+Usage:
+    xsv help
+```
+
+`xsv help` is equivalent to `xsv --help` and `xsv -h` at the top level. It
+writes the top-level usage, options and command list to standard output and
+exits with status 0. It does not take a command name; use
+`xsv <command> --help` for command-specific help.
 
 ### `xsv index`
 
@@ -1228,9 +1247,9 @@ Options:
 | `-h, --help` | Show help. |
 
 `table` treats the first row as data. It uses elastic tabstops, so columns stay
-aligned even with Unicode characters. Output is tab-separated text, not quoted
-CSV. The command buffers the table in memory to align columns; trim large input
-with `sample` or `slice` before using it.
+aligned even with Unicode characters. Output is space-aligned text, not quoted
+CSV and not a tab-separated data format. The command buffers the table in memory
+to align columns; trim large input with `sample` or `slice` before using it.
 
 Example:
 

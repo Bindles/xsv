@@ -95,7 +95,9 @@ fn fmt_same_input_and_output() {
 #[test]
 fn fmt_hard_link_input_and_output() {
     let (wrk, _) = setup("fmt_hard_link_input_and_output");
-    fs::hard_link(wrk.path("in.csv"), wrk.path("hard.csv")).unwrap();
+    let hard = wrk.path("hard.csv");
+    let _ = fs::remove_file(&hard);
+    fs::hard_link(wrk.path("in.csv"), &hard).unwrap();
     let mut cmd = wrk.command("fmt");
     cmd.args(&["-o", "hard.csv", "in.csv"]);
 
