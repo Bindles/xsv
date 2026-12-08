@@ -213,3 +213,30 @@ mod stats_header_fields {
     stats_test_headers!(stats_header_field_name, "field", &["a"], "header");
     stats_test_no_headers!(stats_header_no_field_name, "field", &["a"], "0");
 }
+
+#[test]
+fn stats_mode_and_cardinality_with_empty_values() {
+    let wrk = Workdir::new("stats_mode_and_cardinality_with_empty_values");
+    let cases: &[(&str, &[&str], &str, &str)] = &[
+        ("blank.csv", &["x", "", ""], "", "2"),
+        ("tie.csv", &["x", ""], "N/A", "2"),
+    ];
+
+    for &(name, values, expected_mode, expected_cardinality) in cases {
+        let mut data = vec![svec!["header"]];
+        for &value in values {
+            data.push(vec![value.to_owned()]);
+        }
+        wrk.create(name, data);
+
+        let mut cmd = wrk.command("stats");
+        cmd.args(&["--mode", "--cardinality", name]);
+        let rows: Vec<Vec<String>> = wrk.read_stdout(&mut cmd);
+        let headers = &rows[0];
+        let mode = headers.iter().position(|h| h == "mode").unwrap();
+        let cardinality = headers.iter()
+            .position(|h| h == "cardinality").unwrap();
+        assert_eq!(rows[1][mode], expected_mode, "{}", name);
+        assert_eq!(rows[1][cardinality], expected_cardinality, "{}", name);
+    }
+}

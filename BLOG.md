@@ -43,9 +43,10 @@ the command overview omitted `help`; a full `help` section was added. A commit
 ledger was added so each entry can be traced to the branch history.
 
 A second review found the stats note on empty values was too broad:
-`cardinality` does count empty values, but `mode` can print a blank field for
-an all-empty column and `N/A` when no unique mode can be selected. The wording
-now matches the binary. A test was also added that compares the option flags
+`cardinality` counts empty values, and `mode` includes them too. A blank mode
+means the empty value is the mode; `N/A` means the most frequent values are
+tied. The wording now matches the binary. A focused stats test covers a blank
+mode with a non-empty column and a tie, and a test compares the option flags
 documented for each command with the flags in its `--help` output.
 
 The documentation check is part of the integration suite. It reads
@@ -263,7 +264,8 @@ used unsafe `transmute` conversions.
 
 This made the suite runnable on Windows. The suite reached 426 tests after the
 harness fixes, then 444, then 449 with the later regression tests, then 450
-with the README/help consistency test.
+with the README/help consistency test, then 451 with the empty-value stats
+test.
 
 ## 2026-12-08 — Project selection and baseline
 
@@ -309,7 +311,7 @@ Run from `work/xsv` on Windows with Rust 1.97.1:
 
 ```text
 cargo test
-    450 passed; 0 failed; 0 ignored
+    451 passed; 0 failed; 0 ignored
 
 cargo build
     0 warnings
@@ -352,6 +354,7 @@ author: Bindles <bindles2@gmail.com>
 | `0bc4f4b` | Remove the last test-build warning |
 | `68905ed` | Correct output-format docs and make hard-link test repeatable |
 | `fb83149` | Record documentation corrections in the journal |
+| `142a7f5` | Add README/help consistency test and correct stats note |
 
 Full history: https://github.com/Bindles/xsv/commits/bindles/xsv-polish
 

@@ -1205,9 +1205,8 @@ Statistics:
 - `mean` and `stddev` are numeric only. Empty values are excluded unless
   `--nulls` is given.
 - `median` is numeric only.
-- `mode` is the most frequent value chosen by the stats engine. It prints
-  `N/A` when it cannot choose a unique value, and a blank field when every
-  value is empty.
+- `mode` includes empty values in the count. A blank field means the empty
+  value is the mode; `N/A` means the most frequent values are tied.
 - `cardinality` is the number of distinct values, including empty values.
 - `--nulls` affects mean and standard deviation only.
 
@@ -1347,7 +1346,7 @@ cargo test
 At the time of this documentation pass, the suite reports:
 
 ```text
-test result: ok. 450 passed; 0 failed; 0 ignored
+test result: ok. 451 passed; 0 failed; 0 ignored
 ```
 
 The suite includes a documentation consistency check. It compares the option
