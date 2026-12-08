@@ -43,6 +43,8 @@ struct Args {
 
 pub fn run(argv: &[&str]) -> CliResult<()> {
     let args: Args = util::get_args(USAGE, argv)?;
+    util::check_output_path(
+        Some(args.arg_input.as_str()), args.flag_output.as_deref())?;
 
     let pidx = match args.flag_output {
         None => util::idx_path(&Path::new(&args.arg_input)),

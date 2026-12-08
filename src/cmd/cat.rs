@@ -51,6 +51,9 @@ struct Args {
 
 pub fn run(argv: &[&str]) -> CliResult<()> {
     let args: Args = util::get_args(USAGE, argv)?;
+    let inputs: Vec<&str> =
+        args.arg_input.iter().map(|s| s.as_str()).collect();
+    util::check_output_paths(&inputs, args.flag_output.as_deref())?;
     if args.cmd_rows {
         args.cat_rows()
     } else if args.cmd_columns {

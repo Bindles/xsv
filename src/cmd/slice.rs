@@ -55,6 +55,8 @@ struct Args {
 
 pub fn run(argv: &[&str]) -> CliResult<()> {
     let args: Args = util::get_args(USAGE, argv)?;
+    util::check_output_path(
+        args.arg_input.as_deref(), args.flag_output.as_deref())?;
     match args.rconfig().indexed()? {
         None => args.no_index(),
         Some(idxed) => args.with_index(idxed),

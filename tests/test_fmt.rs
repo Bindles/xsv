@@ -69,3 +69,24 @@ fn fmt_quote_always() {
 \"mnopqr\",\"stuvwx\"";
     assert_eq!(got, expected.to_string());
 }
+
+#[test]
+fn fmt_output_file() {
+    let (wrk, mut cmd) = setup("fmt_output_file");
+    cmd.args(&["-o", "out.csv"]);
+
+    wrk.run(&mut cmd);
+    let data = std::fs::read_to_string(wrk.path("out.csv")).unwrap();
+    assert!(data.contains("abcdef"));
+}
+
+#[test]
+fn fmt_same_input_and_output() {
+    let (wrk, _) = setup("fmt_same_input_and_output");
+    let mut cmd = wrk.command("fmt");
+    cmd.args(&["-o", "in.csv", "in.csv"]);
+
+    wrk.assert_err(&mut cmd);
+    let data = std::fs::read_to_string(wrk.path("in.csv")).unwrap();
+    assert!(data.contains("abcdef"));
+}

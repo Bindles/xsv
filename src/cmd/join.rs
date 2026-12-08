@@ -93,6 +93,10 @@ struct Args {
 
 pub fn run(argv: &[&str]) -> CliResult<()> {
     let args: Args = util::get_args(USAGE, argv)?;
+    util::check_output_paths(
+        &[args.arg_input1.as_str(), args.arg_input2.as_str()],
+        args.flag_output.as_deref(),
+    )?;
     let mut state = args.new_io_state()?;
     match (
         args.flag_left,

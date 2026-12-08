@@ -11,6 +11,7 @@ use docopt::Docopt;
 use num_cpus;
 use serde::de::{Deserializer, Deserialize, DeserializeOwned, Error};
 
+use CliError;
 use CliResult;
 use config::{Config, Delimiter};
 
@@ -223,5 +224,57 @@ impl<'de> Deserialize<'de> for FilenameTemplate {
             Err(D::Error::custom(
                 "The --filename argument must contain one '{}'."))
         }
+    }
+}
+
+/// Refuse to write output over an input file. Creating the writer would
+/// truncate the input before it is read.
+pub fn check_output_path(
+    input: Option<&str>,
+    output: Option<&str>,
+) -> CliResult<()> {
+    match input {
+        Some(input) => check_output_paths(&[input], output),
+        None => Ok(()),
+    }
+}
+
+/// Like `check_output_path`, but for commands that take several inputs.
+pub fn check_output_paths(
+    inputs: &[&str],
+    output: Option<&str>,
+) -> CliResult<()> {
+    let output = match output {
+        Some(output) if output != "-" => output,
+        _ => return Ok(()),
+    };
+    for input in inputs {
+        if *input == "-" {
+            continue;
+        }
+        if same_file(input, output) {
+            return Err(CliError::Other(format!(
+                "input and output are the same file: {}",
+                output,
+            )));
+        }
+    }
+    Ok(())
+}
+
+fn same_file(input: &str, output: &str) -> bool {
+    if input == output {
+        return true;
+    }
+    match (fs::canonicalize(input), fs::canonicalize(output)) {
+        (Ok(input), Ok(output)) => {
+            if cfg!(windows) {
+                input.to_string_lossy().to_lowercase()
+                    == output.to_string_lossy().to_lowercase()
+            } else {
+                input == output
+            }
+        }
+        _ => false,
     }
 }

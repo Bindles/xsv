@@ -49,6 +49,8 @@ struct Args {
 
 pub fn run(argv: &[&str]) -> CliResult<()> {
     let args: Args = util::get_args(USAGE, argv)?;
+    util::check_output_path(
+        args.arg_input.as_deref(), args.flag_output.as_deref())?;
     let pattern = RegexBuilder::new(&*args.arg_regex)
         .case_insensitive(args.flag_ignore_case)
         .build()?;
