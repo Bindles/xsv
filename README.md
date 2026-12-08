@@ -1166,7 +1166,7 @@ Options:
 | `-s, --select <arg>` | Compute statistics only for the selected columns. |
 | `--everything` | Enable median, mode and cardinality. |
 | `--mode` | Add the most frequent value. |
-| `--cardinality` | Add the number of distinct values. |
+| `--cardinality` | Add the number of distinct values, including empty values. |
 | `--median` | Add the numeric median. |
 | `--nulls` | Include empty values in the population for mean and standard deviation. |
 | `-j, --jobs <arg>` | Worker threads. 0 means one per CPU. Effective with an index. |
@@ -1205,10 +1205,11 @@ Statistics:
 - `mean` and `stddev` are numeric only. Empty values are excluded unless
   `--nulls` is given.
 - `median` is numeric only.
-- `mode` is the most frequent value, or `N/A` when there is no mode.
-- `cardinality` is the number of distinct values.
-- Empty values are included in `mode` and `cardinality`; `--nulls` affects mean
-  and standard deviation only.
+- `mode` is the most frequent value chosen by the stats engine. It prints
+  `N/A` when it cannot choose a unique value, and a blank field when every
+  value is empty.
+- `cardinality` is the number of distinct values, including empty values.
+- `--nulls` affects mean and standard deviation only.
 
 The default statistics stream and use constant memory. `--mode`,
 `--cardinality` and `--median` store additional per-column data. With an index,
@@ -1346,8 +1347,12 @@ cargo test
 At the time of this documentation pass, the suite reports:
 
 ```text
-test result: ok. 449 passed; 0 failed; 0 ignored
+test result: ok. 450 passed; 0 failed; 0 ignored
 ```
+
+The suite includes a documentation consistency check. It compares the option
+flags in each command's README table with the flags in that command's `--help`
+output, so a missing or renamed option fails the test.
 
 Run a release build:
 

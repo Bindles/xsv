@@ -42,6 +42,17 @@ were corrected for `flatten`, `headers` and `table`. The review also found that
 the command overview omitted `help`; a full `help` section was added. A commit
 ledger was added so each entry can be traced to the branch history.
 
+A second review found the stats note on empty values was too broad:
+`cardinality` does count empty values, but `mode` can print a blank field for
+an all-empty column and `N/A` when no unique mode can be selected. The wording
+now matches the binary. A test was also added that compares the option flags
+documented for each command with the flags in its `--help` output.
+
+The documentation check is part of the integration suite. It reads
+`README.md` from the crate root, extracts the flags in each `xsv <command>`
+section, runs `<command> --help`, and fails if either side has a flag the other
+does not. This catches missing, renamed or undocumented command options.
+
 No command behavior changed in the documentation pass.
 
 ## 2026-12-08 — Output safety pass
@@ -251,7 +262,8 @@ used unsafe `transmute` conversions.
   compiler warning from the test build.
 
 This made the suite runnable on Windows. The suite reached 426 tests after the
-harness fixes, then 444, then 449 with the later regression tests.
+harness fixes, then 444, then 449 with the later regression tests, then 450
+with the README/help consistency test.
 
 ## 2026-12-08 — Project selection and baseline
 
@@ -297,7 +309,7 @@ Run from `work/xsv` on Windows with Rust 1.97.1:
 
 ```text
 cargo test
-    449 passed; 0 failed; 0 ignored
+    450 passed; 0 failed; 0 ignored
 
 cargo build
     0 warnings
@@ -339,6 +351,12 @@ author: Bindles <bindles2@gmail.com>
 | `0b9cb80` | Document every command and record the polish work |
 | `0bc4f4b` | Remove the last test-build warning |
 | `68905ed` | Correct output-format docs and make hard-link test repeatable |
+| `fb83149` | Record documentation corrections in the journal |
+
+Full history: https://github.com/Bindles/xsv/commits/bindles/xsv-polish
+
+The table lists the substantive code and documentation commits. Later
+bookkeeping commits are visible in the full history.
 
 ## Remaining work
 
